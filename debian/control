@@ -21,6 +21,7 @@ Depends:
  cinnamon-applet-fluent-window-list,
  cinnamon-connect,
  cinnamon-extension-cinnafrost,
+ cinnamon-extension-rounded-corners,
  cinnamon-extension-shake-cursor,
  cinnamon-settings-modern,
  cinnatile,

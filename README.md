@@ -13,6 +13,7 @@ Installing `modern-cinnamon-desktop` pulls in all packages currently available i
 - `cinnamon-applet-fluent-window-list`
 - `cinnamon-connect`
 - `cinnamon-extension-cinnafrost`
+- `cinnamon-extension-rounded-corners`
 - `cinnamon-extension-shake-cursor`
 - `cinnamon-settings-modern`
 - `cinnatile`
@@ -40,7 +41,7 @@ dpkg-buildpackage -us -uc
 For Launchpad source uploads:
 ```bash
 debuild -S -sa
-dput ppa:tylerlmelton/modern-cinnamon ../modern-cinnamon-desktop_1.0.0_source.changes
+dput ppa:tylerlmelton/modern-cinnamon ../modern-cinnamon-desktop_1.0.1_source.changes
 ```
 
 ## License

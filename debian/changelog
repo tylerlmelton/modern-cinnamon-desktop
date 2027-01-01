@@ -1,3 +1,9 @@
+modern-cinnamon-desktop (1.0.1) resolute; urgency=medium
+
+  * Add cinnamon-extension-rounded-corners to Depends.
+
+ -- Tyler Melton <tylerlmelton@gmail.com>  Fri, 01 Jan 2027 07:54:00 -0600
+
 modern-cinnamon-desktop (1.0.0) resolute; urgency=medium
 
   * Initial release.
