@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/modern-cinnamon-defaults"
+APPLIED_STAMP="$STATE_DIR/.applied"
+PROMPTED_STAMP="$STATE_DIR/.prompted"
+LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/modern-cinnamon-desktop-prompt-${USER:-$(id -un)}.lock"
+
+RUN_ONCE=0
+FORCE_PROMPT=0
+
+usage() {
+    cat <<EOF
+Usage: $(basename "$0") [OPTIONS]
+
+Show a dialog asking the current user whether to apply Modern Cinnamon Desktop
+defaults (panel layout, enabled applets/extensions, and spice settings).
+
+Options:
+  --once      Skip if defaults were already applied or user was already prompted
+  --force     Show the dialog even if stamp files already exist
+  -h, --help  Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --once)     RUN_ONCE=1 ;;
+        --force)    FORCE_PROMPT=1 ;;
+        -h|--help)  usage; exit 0 ;;
+        *)
+            echo "Error: Unknown option: $1" >&2
+            usage >&2
+            exit 1
+            ;;
+    esac
+    shift
+done
+
+if [[ $EUID -eq 0 ]]; then
+    echo "Error: Do not run this command as root. Run it as your desktop user." >&2
+    exit 1
+fi
+
+if [[ $RUN_ONCE -eq 1 && $FORCE_PROMPT -eq 0 ]]; then
+    if [[ -f "$APPLIED_STAMP" || -f "$PROMPTED_STAMP" ]]; then
+        exit 0
+    fi
+fi
+
+if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
+    exit 0
+fi
+
+if ! command -v modern-cinnamon-defaults-apply >/dev/null 2>&1; then
+    echo "Error: modern-cinnamon-defaults-apply not found." >&2
+    exit 1
+fi
+
+if ! command -v zenity >/dev/null 2>&1; then
+    echo "Error: zenity not found. Run 'modern-cinnamon-defaults-apply --restart' from a terminal." >&2
+    exit 1
+fi
+
+# Prevent duplicate dialogs if postinst and autostart fire close together
+exec 9>"$LOCK_FILE"
+if command -v flock >/dev/null 2>&1; then
+    if ! flock -n 9; then
+        exit 0
+    fi
+fi
+
+# Re-check stamps after acquiring lock
+if [[ $RUN_ONCE -eq 1 && $FORCE_PROMPT -eq 0 ]]; then
+    if [[ -f "$APPLIED_STAMP" || -f "$PROMPTED_STAMP" ]]; then
+        exit 0
+    fi
+fi
+
+PROMPT_TEXT="Modern Cinnamon Desktop has been installed.
+
+Would you like to apply the modern panel layout, applets, and extensions now?
+
+Your current Cinnamon settings will be backed up automatically under:
+~/.config/modern-cinnamon-defaults/backups/"
+
+set +e
+zenity --question \
+    --title="Modern Cinnamon Desktop" \
+    --window-icon="preferences-desktop" \
+    --width=460 \
+    --ok-label="Apply Now" \
+    --cancel-label="Not Now" \
+    --text="$PROMPT_TEXT"
+RESPONSE=$?
+set -e
+
+mkdir -p "$STATE_DIR"
+date -u +"%Y-%m-%dT%H:%M:%SZ" > "$PROMPTED_STAMP"
+
+if [[ $RESPONSE -eq 0 ]]; then
+    set +e
+    OUTPUT="$(modern-cinnamon-defaults-apply --restart 2>&1)"
+    RC=$?
+    set -e
+
+    if [[ $RC -eq 0 ]]; then
+        date -u +"%Y-%m-%dT%H:%M:%SZ" > "$APPLIED_STAMP"
+    else
+        zenity --error \
+            --title="Modern Cinnamon Desktop" \
+            --width=460 \
+            --text="Failed to apply Modern Cinnamon Defaults:\n\n$OUTPUT" || true
+        exit "$RC"
+    fi
+fi

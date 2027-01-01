@@ -1,0 +1,9 @@
+modern-cinnamon-desktop (1.0.0) resolute; urgency=medium
+
+  * Initial release.
+  * Metapackage depending on all packages in the Modern Cinnamon PPA.
+  * Add modern-cinnamon-desktop-prompt dialog triggered after install
+    (active Cinnamon session) and via XDG autostart on next login.
+  * Add application menu launcher for re-applying defaults anytime.
+
+ -- Tyler Melton <tylerlmelton@gmail.com>  Thu, 31 Dec 2026 20:05:00 -0600

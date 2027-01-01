@@ -1,0 +1,38 @@
+Source: modern-cinnamon-desktop
+Section: metapackages
+Priority: optional
+Maintainer: Tyler Melton <tylerlmelton@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Homepage: https://github.com/tylerlmelton/modern-cinnamon-desktop
+Vcs-Browser: https://github.com/tylerlmelton/modern-cinnamon-desktop
+Vcs-Git: https://github.com/tylerlmelton/modern-cinnamon-desktop.git
+Rules-Requires-Root: no
+
+Package: modern-cinnamon-desktop
+Architecture: all
+Depends:
+ cinnamon-applet-clipboard-history,
+ cinnamon-applet-eleven-menu,
+ cinnamon-applet-fluent-calendar-and-notifications,
+ cinnamon-applet-fluent-tray-and-controls,
+ cinnamon-applet-fluent-weather,
+ cinnamon-applet-fluent-window-list,
+ cinnamon-connect,
+ cinnamon-extension-cinnafrost,
+ cinnamon-extension-shake-cursor,
+ cinnamon-settings-modern,
+ cinnatile,
+ modern-cinnamon-defaults,
+ zenity,
+ ${misc:Depends}
+Description: Modern Cinnamon desktop suite (metapackage)
+ Metapackage that installs the complete Modern Cinnamon desktop suite from
+ the Modern Cinnamon PPA, including all custom applets, extensions, apps,
+ and default panel layout/spice configurations.
+ .
+ Also provides a one-time confirmation dialog (triggered after installation
+ for an active Cinnamon session or on next login via XDG autostart) and an
+ application menu entry to apply the layout and spice defaults safely with
+ automatic backups.

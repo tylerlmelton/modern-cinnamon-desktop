@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Modern Cinnamon Desktop Setup
+Comment=Prompt once to apply Modern Cinnamon Desktop layout and spice defaults
+Exec=/usr/bin/modern-cinnamon-desktop-prompt --once
+Icon=preferences-desktop
+Terminal=false
+OnlyShowIn=X-Cinnamon;Cinnamon;
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=3

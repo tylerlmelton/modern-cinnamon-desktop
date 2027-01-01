@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Apply Modern Cinnamon Defaults
+Comment=Apply the Modern Cinnamon panel layout, applets, and extensions
+Exec=/usr/bin/modern-cinnamon-desktop-prompt --force
+Icon=preferences-desktop
+Terminal=false
+Categories=Settings;DesktopSettings;
+OnlyShowIn=X-Cinnamon;Cinnamon;

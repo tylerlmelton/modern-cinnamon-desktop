@@ -1,0 +1,19 @@
+# Debian build artifacts
+debian/.debhelper/
+debian/files
+debian/debhelper-build-stamp
+debian/modern-cinnamon-desktop/
+debian/modern-cinnamon-desktop.substvars
+*.deb
+*.dsc
+*.tar.*
+*.changes
+*.build
+*.buildinfo
+*.upload
+
+# Editor / OS clutter
+*~
+*.swp
+.DS_Store
+__pycache__/
