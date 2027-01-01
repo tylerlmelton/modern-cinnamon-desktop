@@ -99,13 +99,136 @@ mkdir -p "$STATE_DIR"
 date -u +"%Y-%m-%dT%H:%M:%SZ" > "$PROMPTED_STAMP"
 
 if [[ $RESPONSE -eq 0 ]]; then
+    FROST_TEXT="Would you like to enable frosted glass effects (CinnaFrost)?
+
+Frosted glass effects add translucent blur to panels, menus, and notifications. You can change this anytime in Cinnamon Extensions."
+
     set +e
-    OUTPUT="$(modern-cinnamon-defaults-apply --restart 2>&1)"
+    zenity --question \
+        --title="Modern Cinnamon Desktop" \
+        --window-icon="preferences-desktop" \
+        --width=460 \
+        --ok-label="Enable Frosted Glass" \
+        --cancel-label="Disable Frosted Glass" \
+        --text="$FROST_TEXT"
+    FROST_RESPONSE=$?
+    set -e
+
+    ENABLE_FROST=0
+    if [[ $FROST_RESPONSE -eq 0 ]]; then
+        ENABLE_FROST=1
+    fi
+
+    set +e
+    OUTPUT="$(modern-cinnamon-defaults-apply 2>&1)"
     RC=$?
     set -e
 
     if [[ $RC -eq 0 ]]; then
+        if ! command -v dconf >/dev/null 2>&1; then
+            zenity --error \
+                --title="Modern Cinnamon Desktop" \
+                --width=460 \
+                --text="Failed to finalize Modern Cinnamon Defaults:\n\ndconf command not found." || true
+            exit 1
+        fi
+
+        if ! command -v python3 >/dev/null 2>&1; then
+            zenity --error \
+                --title="Modern Cinnamon Desktop" \
+                --width=460 \
+                --text="Failed to finalize Modern Cinnamon Defaults:\n\npython3 command not found." || true
+            exit 1
+        fi
+
+        set +e
+        POST_OUTPUT="$(
+            exec 2>&1
+            set -euo pipefail
+
+            APPLETS_RAW="$(dconf read /org/cinnamon/enabled-applets || true)"
+            if [[ -z "$APPLETS_RAW" ]] && command -v gsettings >/dev/null 2>&1; then
+                APPLETS_RAW="$(gsettings get org.cinnamon enabled-applets || true)"
+            fi
+            if [[ -n "$APPLETS_RAW" ]]; then
+                FILTERED_APPLETS="$(python3 - "$APPLETS_RAW" <<'PY'
+import ast
+import sys
+
+raw = sys.argv[1].strip()
+if raw.startswith("@as "):
+    raw = raw[4:].strip()
+items = ast.literal_eval(raw) if raw else []
+
+zone_counts = {}
+kept = []
+for entry in items:
+    parts = entry.split(":")
+    if len(parts) >= 4:
+        uuid = parts[3]
+        if uuid.endswith("@cinnamon.org") and uuid != "cornerbar@cinnamon.org":
+            continue
+        key = (parts[0], parts[1])
+        idx = zone_counts.get(key, 0)
+        zone_counts[key] = idx + 1
+        parts[2] = str(idx)
+        kept.append(":".join(parts))
+    else:
+        kept.append(entry)
+
+if not kept:
+    print("@as []")
+else:
+    formatted = ", ".join("'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'" for s in kept)
+    print("[" + formatted + "]")
+PY
+)"
+                dconf write /org/cinnamon/enabled-applets "$FILTERED_APPLETS"
+            fi
+
+            EXTENSIONS_RAW="$(dconf read /org/cinnamon/enabled-extensions || true)"
+            if [[ -z "$EXTENSIONS_RAW" ]] && command -v gsettings >/dev/null 2>&1; then
+                EXTENSIONS_RAW="$(gsettings get org.cinnamon enabled-extensions || true)"
+            fi
+            UPDATED_EXTENSIONS="$(python3 - "$EXTENSIONS_RAW" "$ENABLE_FROST" <<'PY'
+import ast
+import sys
+
+raw = sys.argv[1].strip()
+enable_frost = sys.argv[2] == "1"
+if raw.startswith("@as "):
+    raw = raw[4:].strip()
+items = ast.literal_eval(raw) if raw else []
+
+frost_uuid = "CinnaFrost@tylerlmelton"
+if enable_frost:
+    if frost_uuid not in items:
+        items.append(frost_uuid)
+else:
+    items = [ext for ext in items if ext != frost_uuid]
+
+if not items:
+    print("@as []")
+else:
+    formatted = ", ".join("'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'" for s in items)
+    print("[" + formatted + "]")
+PY
+)"
+            dconf write /org/cinnamon/enabled-extensions "$UPDATED_EXTENSIONS"
+        )"
+        POST_RC=$?
+        set -e
+
+        if [[ $POST_RC -ne 0 ]]; then
+            zenity --error \
+                --title="Modern Cinnamon Desktop" \
+                --width=460 \
+                --text="Failed to finalize Modern Cinnamon Defaults:\n\n$POST_OUTPUT" || true
+            exit "$POST_RC"
+        fi
+
         date -u +"%Y-%m-%dT%H:%M:%SZ" > "$APPLIED_STAMP"
+        nohup cinnamon --replace >/dev/null 2>&1 &
     else
         zenity --error \
             --title="Modern Cinnamon Desktop" \

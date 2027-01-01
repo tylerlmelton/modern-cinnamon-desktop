@@ -26,6 +26,8 @@ Depends:
  cinnamon-settings-modern,
  cinnatile,
  modern-cinnamon-defaults,
+ dconf-cli,
+ python3,
  zenity,
  ${misc:Depends}
 Description: Modern Cinnamon desktop suite (metapackage)
